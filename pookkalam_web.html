@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pookalam Studio — design your own flower rangoli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700;0,6..12,800;1,6..12,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12312C;
+    --ink-2:#0D2723;
+    --ink-3:#0A1F1B;
+    --cream:#FBF2DE;
+    --cream-soft:#F3E6C8;
+    --paper:#FFFBF2;
+    --marigold:#F3A712;
+    --vermilion:#D6491F;
+    --maroon:#7A1E2B;
+    --leaf:#3F7D4A;
+    --gold:#C99A2E;
+    --teal:#2E8C86;
+    --text-warm:#EFE6D2;
+    --text-dim:#B9AE93;
+    --radius:16px;
+  }
+
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  :focus-visible{outline:2px solid var(--teal); outline-offset:2px; border-radius:4px;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 700px at 15% -10%, #163f39 0%, transparent 60%),
+      radial-gradient(1000px 600px at 110% 10%, #163a35 0%, transparent 55%),
+      var(--ink);
+    color:var(--text-warm);
+    font-family:'Nunito Sans', system-ui, sans-serif;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* ---------- ambient floating petals ---------- */
+  .bg-petals{position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden;}
+  .bg-petal{
+    position:absolute;
+    top:-8vh;
+    width:16px; height:16px;
+    border-radius:0 100% 0 100%;
+    opacity:.16;
+    animation:drift linear infinite;
+    will-change:transform;
+  }
+  @keyframes drift{
+    0%{ transform:translate(0,0) rotate(0deg); }
+    50%{ transform:translate(30px,55vh) rotate(190deg); }
+    100%{ transform:translate(-10px,115vh) rotate(360deg); }
+  }
+
+  /* ---------- layout shell ---------- */
+  header{
+    position:relative; z-index:1;
+    max-width:1200px; margin:0 auto;
+    padding:64px 24px 28px;
+    text-align:center;
+  }
+  .eyebrow{
+    font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+    font-size:.72rem; color:var(--gold);
+    display:inline-flex; align-items:center; gap:10px;
+  }
+  .eyebrow::before, .eyebrow::after{content:""; width:26px; height:1px; background:var(--gold); opacity:.6;}
+  h1{
+    font-family:'Yeseva One', serif;
+    font-weight:400;
+    font-size:clamp(2.2rem, 5vw, 3.6rem);
+    margin:14px 0 10px;
+    color:var(--paper);
+    letter-spacing:.01em;
+  }
+  header p{
+    margin:0 auto; max-width:520px;
+    color:var(--text-dim);
+    font-size:1.05rem; line-height:1.55;
+  }
+
+  main{
+    position:relative; z-index:1;
+    max-width:1200px; margin:0 auto;
+    padding:12px 24px 90px;
+    display:grid;
+    grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);
+    gap:44px;
+    align-items:start;
+  }
+  @media (max-width:900px){
+    main{grid-template-columns:1fr; gap:32px;}
+    header{padding:40px 20px 20px;}
+  }
+  @media (max-width:480px){
+    .canvas-frame{
+      box-shadow:
+        0 24px 44px -22px rgba(0,0,0,.55),
+        0 0 0 6px var(--ink-2),
+        0 0 0 9px var(--gold);
+    }
+    .swatches{grid-template-columns:repeat(5,1fr);}
+  }
+
+  /* ---------- canvas ---------- */
+  .canvas-col{display:flex; flex-direction:column; align-items:center; gap:18px;}
+  .canvas-frame{
+    position:relative;
+    width:min(560px,100%);
+    aspect-ratio:1/1;
+    border-radius:50%;
+    background:radial-gradient(circle at 34% 28%, var(--paper), var(--cream) 55%, var(--cream-soft) 100%);
+    box-shadow:
+      0 40px 70px -30px rgba(0,0,0,.55),
+      0 0 0 9px var(--ink-2),
+      0 0 0 13px var(--gold),
+      inset 0 0 40px rgba(122,30,43,.08);
+    padding:3.2%;
+  }
+  .canvas-frame svg{width:100%; height:100%; display:block; filter:drop-shadow(0 10px 18px rgba(0,0,0,.18));}
+
+  .petal{
+    cursor:pointer;
+    transform-box:fill-box;
+    transform-origin:50% 50%;
+    transition:filter .12s ease;
+    opacity:0;
+    animation:bloomIn .55s cubic-bezier(.2,.8,.3,1) forwards;
+  }
+  .petal:hover{filter:brightness(1.16) saturate(1.12);}
+  .petal.ring-hover{filter:brightness(1.25) saturate(1.15) drop-shadow(0 0 5px rgba(255,251,242,.65));}
+  .petal:focus-visible{outline:2px solid var(--teal); outline-offset:2px;}
+  @keyframes bloomIn{
+    from{opacity:0; transform:scale(.25);}
+    to{opacity:1; transform:scale(1);}
+  }
+  .petal.pop{animation-name:petalPop; animation-duration:.36s; animation-timing-function:ease;}
+  @keyframes petalPop{
+    0%{transform:scale(1);}
+    45%{transform:scale(1.28);}
+    100%{transform:scale(1);}
+  }
+
+  .canvas-hint{
+    font-size:.86rem; color:var(--text-dim);
+    text-align:center; max-width:400px; line-height:1.5;
+  }
+  .canvas-hint b{color:var(--text-warm); font-weight:700;}
+
+  /* ---------- control panel ---------- */
+  .panel{display:flex; flex-direction:column; gap:16px;}
+  .card{
+    background:linear-gradient(180deg, var(--ink-2), var(--ink-3));
+    border:1px solid rgba(201,154,46,.18);
+    border-radius:var(--radius);
+    padding:18px 18px 20px;
+  }
+  .card h2{
+    font-family:'Yeseva One', serif; font-weight:400;
+    font-size:1.02rem; margin:0 0 3px; color:var(--paper);
+    display:flex; align-items:baseline; gap:8px;
+  }
+  .card h2::after{content:""; flex:1; height:1px; background:linear-gradient(90deg, rgba(201,154,46,.4), transparent);}
+  .card .sub{font-size:.8rem; color:var(--text-dim); margin:0 0 13px; line-height:1.45;}
+
+  /* palette */
+  .swatches{display:grid; grid-template-columns:repeat(6,1fr); gap:9px; margin-bottom:12px;}
+  .swatch{
+    width:100%; aspect-ratio:1; border-radius:9px; border:2px solid rgba(255,255,255,.14);
+    cursor:pointer; padding:0; position:relative;
+    transition:transform .12s ease, border-color .12s ease;
+  }
+  .swatch:hover{transform:translateY(-2px);}
+  .swatch.active{border-color:var(--paper); box-shadow:0 0 0 2px var(--ink-3), 0 0 0 4px var(--gold);}
+  .color-row{display:flex; align-items:center; gap:12px; margin-top:4px;}
+  .now-painting{
+    display:flex; align-items:center; gap:10px; font-size:.82rem; color:var(--text-warm); font-weight:700;
+    background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.08);
+    border-radius:10px; padding:9px 12px; margin-bottom:14px;
+  }
+  .now-chip{
+    width:28px; height:28px; border-radius:8px; flex:none;
+    border:2px solid rgba(255,255,255,.35);
+    box-shadow:0 0 0 3px rgba(0,0,0,.25);
+    transition:background .12s ease;
+  }
+  input[type="color"]{
+    -webkit-appearance:none; appearance:none; width:34px; height:34px; border:none; border-radius:8px;
+    background:none; cursor:pointer; padding:0;
+  }
+  input[type="color"]::-webkit-color-swatch-wrapper{padding:0;}
+  input[type="color"]::-webkit-color-swatch{border:2px solid rgba(255,255,255,.25); border-radius:8px;}
+  .picker-label{font-size:.78rem; color:var(--text-dim);}
+
+  /* segmented control */
+  .segmented{display:inline-flex; background:rgba(0,0,0,.25); border-radius:10px; padding:3px; gap:2px;}
+  .segmented button{
+    border:none; background:transparent; color:var(--text-dim);
+    font-family:inherit; font-weight:700; font-size:.8rem;
+    padding:8px 14px; border-radius:8px; cursor:pointer;
+  }
+  .segmented button.active{background:var(--gold); color:var(--ink-3);}
+
+  .switch-row{display:flex; align-items:center; justify-content:space-between; margin-top:14px;}
+  .switch-row .txt{font-size:.85rem; color:var(--text-warm); font-weight:700;}
+  .switch-row .txt small{display:block; font-weight:400; color:var(--text-dim); font-size:.76rem; margin-top:2px;}
+  .switch{position:relative; width:42px; height:24px; flex:none;}
+  .switch input{opacity:0; width:100%; height:100%; margin:0; cursor:pointer; position:absolute; z-index:2;}
+  .switch .track{position:absolute; inset:0; background:rgba(255,255,255,.16); border-radius:99px; transition:background .15s;}
+  .switch .thumb{position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:var(--text-dim); transition:transform .15s, background .15s;}
+  .switch input:checked + .track{background:var(--teal);}
+  .switch input:checked ~ .thumb{transform:translateX(18px); background:var(--paper);}
+
+  /* rings list */
+  .ring-row{
+    border:1px solid rgba(255,255,255,.08);
+    border-radius:12px; padding:12px 12px 13px;
+    margin-bottom:10px;
+    background:rgba(255,255,255,.02);
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .ring-row:last-child{margin-bottom:0;}
+  .ring-row:hover{border-color:rgba(201,154,46,.5); background:rgba(201,154,46,.05);}
+  .ring-row .row-top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:9px;}
+  .ring-row .label{font-weight:800; font-size:.82rem; color:var(--text-warm);}
+  .ring-row select{
+    background:var(--ink-3); color:var(--text-warm); border:1px solid rgba(255,255,255,.15);
+    border-radius:7px; padding:5px 8px; font-family:inherit; font-size:.78rem; flex:1; min-width:0;
+  }
+  .ring-row .row-mid{display:flex; align-items:center; gap:10px;}
+  .ring-row input[type="range"]{flex:1; accent-color:var(--gold);}
+  .count-num{font-size:.76rem; color:var(--text-dim); width:30px; text-align:right; flex:none; font-variant-numeric:tabular-nums;}
+  .icon-btn{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:30px; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.15);
+    background:rgba(255,255,255,.03); color:var(--text-warm); cursor:pointer; flex:none;
+    transition:background .12s, color .12s, border-color .12s;
+  }
+  .icon-btn:hover{background:var(--gold); color:var(--ink-3); border-color:var(--gold);}
+  .icon-btn.danger:hover{background:var(--vermilion); color:var(--paper); border-color:var(--vermilion);}
+  .icon-btn:disabled{opacity:.3; cursor:not-allowed; background:none; color:var(--text-warm); border-color:rgba(255,255,255,.15);}
+
+  .add-ring{
+    width:100%; margin-top:4px;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:transparent; border:1.5px dashed rgba(201,154,46,.4); color:var(--gold);
+    border-radius:10px; padding:10px; font-family:inherit; font-weight:700; font-size:.82rem;
+    cursor:pointer; transition:background .12s, border-color .12s;
+  }
+  .add-ring:hover{background:rgba(201,154,46,.08); border-color:var(--gold);}
+  .add-ring:disabled{opacity:.35; cursor:not-allowed;}
+
+  /* actions */
+  .actions-row{display:flex; gap:10px; flex-wrap:wrap;}
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:inherit; font-weight:800; font-size:.82rem;
+    border-radius:10px; padding:11px 15px; cursor:pointer; border:1px solid transparent;
+    transition:transform .1s ease, filter .12s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--vermilion); color:var(--paper);}
+  .btn-primary:hover{filter:brightness(1.08);}
+  .btn-ghost{background:transparent; color:var(--text-warm); border-color:rgba(255,255,255,.18);}
+  .btn-ghost:hover{background:rgba(255,255,255,.06);}
+  .btn-gold{background:var(--gold); color:var(--ink-3);}
+  .btn-gold:hover{filter:brightness(1.06);}
+  .btn-full{width:100%; justify-content:center;}
+
+  /* save / gallery */
+  .save-row{display:flex; gap:8px; margin-bottom:12px;}
+  .save-row input[type="text"]{
+    flex:1; min-width:0; background:var(--ink-3); border:1px solid rgba(255,255,255,.15);
+    border-radius:9px; padding:9px 11px; color:var(--text-warm); font-family:inherit; font-size:.85rem;
+  }
+  .save-row input[type="text"]::placeholder{color:var(--text-dim);}
+  .gallery-status{font-size:.78rem; color:var(--text-dim); min-height:16px; margin-bottom:2px;}
+  .gallery-list{list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:7px; max-height:220px; overflow:auto;}
+  .gallery-item{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.08);
+    border-radius:9px; padding:8px 10px;
+  }
+  .gallery-name{font-size:.82rem; font-weight:700; color:var(--text-warm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .gallery-actions{display:flex; gap:6px; flex:none;}
+  .gallery-actions button{
+    font-family:inherit; font-size:.72rem; font-weight:800; border-radius:6px; padding:5px 8px; cursor:pointer;
+    border:1px solid rgba(255,255,255,.15); background:transparent; color:var(--text-warm);
+  }
+  .gallery-actions button:hover{background:var(--teal); border-color:var(--teal); color:var(--paper);}
+  .gallery-actions button[data-del]:hover{background:var(--vermilion); border-color:var(--vermilion);}
+
+  footer{
+    position:relative; z-index:1; text-align:center; padding:0 24px 48px;
+    color:var(--text-dim); font-size:.8rem;
+  }
+  footer span{color:var(--gold);}
+
+  @media (prefers-reduced-motion: reduce){
+    .petal{animation:none !important; opacity:1 !important;}
+    .bg-petal{display:none !important;}
+    html{scroll-behavior:auto;}
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-petals" id="bgPetals" aria-hidden="true"></div>
+
+<header>
+  <div class="eyebrow">പൂക്കളം · flower art, arranged by you</div>
+  <h1>Pookalam Studio</h1>
+  <p>Pick your colours, shape your rings, and click petal by petal until it blooms. No two are ever quite the same.</p>
+</header>
+
+<main>
+  <section class="canvas-col">
+    <div class="canvas-frame">
+      <svg id="pookalamSvg" viewBox="0 0 600 600" role="img" aria-label="Your pookalam design">
+        <defs></defs>
+      </svg>
+    </div>
+    <p class="canvas-hint"><b>Click a petal</b> to paint it. Switch to <b>whole ring</b> mode to colour a full ring at once, or turn on <b>mirror</b> for instant symmetry.</p>
+  </section>
+
+  <section class="panel">
+    <div class="card">
+      <h2>Pick a colour</h2>
+      <p class="sub">Twelve shades pulled from marigold, vermilion and temple gold — or mix your own.</p>
+      <div class="now-painting">
+        <span class="now-chip" id="nowChip"></span>
+        <span>This is the colour your next click will use</span>
+      </div>
+      <div class="swatches" id="swatches"></div>
+      <div class="color-row">
+        <input type="color" id="customColor" value="#F3A712" aria-label="Custom colour picker">
+        <span class="picker-label">Mix a custom shade</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>How you paint</h2>
+      <div class="segmented" id="paintModeSeg">
+        <button type="button" data-mode="petal" class="active">Single petal</button>
+        <button type="button" data-mode="ring">Whole ring</button>
+      </div>
+      <div class="switch-row">
+        <div class="txt">Mirror opposite petal<small>Paints the matching petal across the centre too</small></div>
+        <label class="switch">
+          <input type="checkbox" id="mirrorToggle" checked>
+          <span class="track"></span>
+          <span class="thumb"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Build your rings</h2>
+      <p class="sub">Inner ring first, outer ring last — just like laying real petals on the ground.</p>
+      <div id="ringsList"></div>
+      <button type="button" class="add-ring" id="addRingBtn">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add a ring
+      </button>
+    </div>
+
+    <div class="card">
+      <h2>Quick actions</h2>
+      <div class="actions-row">
+        <button type="button" class="btn btn-gold" id="randomizeBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="16" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="16" r="1.3" fill="currentColor" stroke="none"/><circle cx="16" cy="16" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg>
+          Surprise me
+        </button>
+        <button type="button" class="btn btn-ghost" id="clearBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 1 3 6.7"/><path d="M3 21v-6h6"/></svg>
+          Start over
+        </button>
+        <button type="button" class="btn btn-primary" id="downloadBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg>
+          Download PNG
+        </button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>My pookalams</h2>
+      <p class="sub">Save a design here and come back to finish it later.</p>
+      <div class="save-row">
+        <input type="text" id="saveNameInput" placeholder="Name this design…" maxlength="40">
+        <button type="button" class="btn btn-gold" id="saveBtn">Save</button>
+      </div>
+      <div class="gallery-status" id="galleryStatus">Loading your saved pookalams…</div>
+      <ul class="gallery-list" id="galleryList"></ul>
+    </div>
+  </section>
+</main>
+
+<footer>Made for Onam, and every day that feels like arranging flowers. <span>✿</span></footer>
+
+<script>
+(function(){
+  "use strict";
+  const NS = "http://www.w3.org/2000/svg";
+  const CX = 300, CY = 300;
+  const CORE_R = 24, GAP_AFTER_CORE = 8, GAP = 6, R_MAX = 282;
+  const MIN_RINGS = 1, MAX_RINGS = 9;
+
+  const PALETTE = [
+    "#7A1E2B","#D6491F","#F3A712","#C99A2E","#F2861D","#E85D75",
+    "#3F7D4A","#2F5D3A","#6B3FA0","#2A5C8A","#FBF2DE","#12312C"
+  ];
+
+  const SHAPES = {
+    round:   {label:"Round petal",     kind:"path"},
+    pointed: {label:"Flame petal",     kind:"path"},
+    diamond: {label:"Star petal",      kind:"path"},
+    leaf:    {label:"Leaf",            kind:"path"},
+    dot:     {label:"Dot mala",        kind:"circle", rf:0.34},
+    scallop: {label:"Scalloped edge",  kind:"circle", rf:0.6}
+  };
+
+  function makeColors(count, color){ return new Array(count).fill(color); }
+
+  const state = {
+    selectedColor: "#F3A712",
+    paintMode: "petal",
+    mirror: true,
+    core: { color: "#7A1E2B" },
+    rings: [
+      { shape:"dot",     count:16, baseColor:"#C99A2E", colors:makeColors(16,"#C99A2E") },
+      { shape:"pointed", count:18, baseColor:"#D6491F", colors:makeColors(18,"#D6491F") },
+      { shape:"dot",     count:14, baseColor:"#FBF2DE", colors:makeColors(14,"#FBF2DE") },
+      { shape:"leaf",    count:20, baseColor:"#3F7D4A", colors:makeColors(20,"#3F7D4A") },
+      { shape:"round",   count:16, baseColor:"#F3A712", colors:makeColors(16,"#F3A712") },
+      { shape:"diamond", count:26, baseColor:"#D6491F", colors:makeColors(26,"#D6491F") }
+    ]
+  };
+
+  const svg = document.getElementById("pookalamSvg");
+
+  /* ---------------- geometry ---------------- */
+  function computeRadii(){
+    const n = state.rings.length;
+    const rMin = CORE_R + GAP_AFTER_CORE;
+    const totalGap = GAP * Math.max(0, n-1);
+    const ringWidth = Math.max(10, (R_MAX - rMin - totalGap) / n);
+    state.rings.forEach((ring, i)=>{
+      ring.rIn = rMin + i*(ringWidth+GAP);
+      ring.rOut = ring.rIn + ringWidth;
+    });
+  }
+
+  function petalPathD(shape, rIn, rOut){
+    const w = rOut - rIn;
+    let hw, midR;
+    if(shape === "round"){
+      hw = w*0.58; midR = rIn + w*0.55;
+      return "M"+CX+","+(CY-rIn)+
+        " C"+(CX-hw)+","+(CY-rIn-w*0.1)+" "+(CX-hw)+","+(CY-midR-w*0.05)+" "+CX+","+(CY-rOut)+
+        " C"+(CX+hw)+","+(CY-midR-w*0.05)+" "+(CX+hw)+","+(CY-rIn-w*0.1)+" "+CX+","+(CY-rIn)+" Z";
+    }
+    if(shape === "pointed"){
+      hw = w*0.4; midR = rIn + w*0.5;
+      return "M"+CX+","+(CY-rIn)+
+        " Q"+(CX-hw)+","+(CY-midR)+" "+CX+","+(CY-rOut)+
+        " Q"+(CX+hw)+","+(CY-midR)+" "+CX+","+(CY-rIn)+" Z";
+    }
+    if(shape === "diamond"){
+      hw = w*0.44; midR = rIn + w*0.5;
+      return "M"+CX+","+(CY-rIn)+
+        " L"+(CX-hw)+","+(CY-midR)+
+        " L"+CX+","+(CY-rOut)+
+        " L"+(CX+hw)+","+(CY-midR)+
+        " L"+CX+","+(CY-rIn)+" Z";
+    }
+    if(shape === "leaf"){
+      hw = w*0.26; midR = rIn + w*0.55;
+      return "M"+CX+","+(CY-rIn)+
+        " C"+(CX-hw)+","+(CY-rIn-w*0.2)+" "+(CX-hw*0.7)+","+(CY-midR)+" "+CX+","+(CY-rOut)+
+        " C"+(CX+hw*0.7)+","+(CY-midR)+" "+(CX+hw)+","+(CY-rIn-w*0.2)+" "+CX+","+(CY-rIn)+" Z";
+    }
+    return "";
+  }
+
+  function buildPetal(ring, ridx, i, angleStep){
+    const def = SHAPES[ring.shape];
+    let el;
+    if(def.kind === "circle"){
+      const midR = ring.rIn + (ring.rOut-ring.rIn)*0.5;
+      const r = (ring.rOut-ring.rIn)*def.rf;
+      el = document.createElementNS(NS,"circle");
+      el.setAttribute("cx", CX);
+      el.setAttribute("cy", CY-midR);
+      el.setAttribute("r", Math.max(2,r));
+    } else {
+      el = document.createElementNS(NS,"path");
+      el.setAttribute("d", petalPathD(ring.shape, ring.rIn, ring.rOut));
+    }
+    el.setAttribute("fill", ring.colors[i] || ring.baseColor);
+    el.setAttribute("stroke", "rgba(18,49,44,0.28)");
+    el.setAttribute("stroke-width", "1");
+    el.setAttribute("class","petal");
+    el.setAttribute("tabindex","0");
+    el.setAttribute("data-ring", String(ridx));
+    el.setAttribute("data-petal", String(i));
+    el.style.animationDelay = (ridx*70 + i*3)+"ms";
+
+    // Rotation lives on a wrapping <g> because the CSS bloom/pop animation
+    // below animates `transform` on the shape itself — if both the rotate
+    // and the animation touched the same element's transform, the CSS one
+    // would win and wipe out the rotation, collapsing every petal onto the
+    // same spot (which is exactly the "one line" bug).
+    const angle = i*angleStep;
+    const wrap = document.createElementNS(NS,"g");
+    wrap.setAttribute("transform", "rotate("+angle+" "+CX+" "+CY+")");
+    wrap.appendChild(el);
+    return wrap;
+  }
+
+  function render(){
+    computeRadii();
+    const defs = svg.querySelector("defs");
+    while(svg.lastChild && svg.lastChild !== defs){ svg.removeChild(svg.lastChild); }
+    if(!svg.contains(defs)) svg.appendChild(defs);
+
+    const core = document.createElementNS(NS,"circle");
+    core.setAttribute("cx", CX); core.setAttribute("cy", CY); core.setAttribute("r", CORE_R);
+    core.setAttribute("fill", state.core.color);
+    core.setAttribute("stroke","rgba(18,49,44,0.28)");
+    core.setAttribute("stroke-width","1");
+    core.setAttribute("class","petal");
+    core.setAttribute("tabindex","0");
+    core.setAttribute("data-ring","core");
+    core.setAttribute("data-petal","0");
+    core.style.animationDelay = "0ms";
+    svg.appendChild(core);
+
+    state.rings.forEach((ring, ridx)=>{
+      const angleStep = 360/ring.count;
+      const g = document.createElementNS(NS,"g");
+      g.setAttribute("class","ring");
+      g.setAttribute("data-ring-index", String(ridx));
+      for(let i=0;i<ring.count;i++){
+        g.appendChild(buildPetal(ring, ridx, i, angleStep));
+      }
+      svg.appendChild(g);
+    });
+
+    renderRingList();
+  }
+
+  function pop(el){
+    el.classList.remove("pop");
+    void el.offsetWidth;
+    el.classList.add("pop");
+  }
+
+  /* ---------------- painting ---------------- */
+  function paintTarget(ridxAttr, i, el){
+    const color = state.selectedColor;
+    if(ridxAttr === "core"){
+      state.core.color = color;
+      el.setAttribute("fill", color);
+      pop(el);
+      return;
+    }
+    const ridx = +ridxAttr;
+    const ring = state.rings[ridx];
+    if(state.paintMode === "ring"){
+      ring.baseColor = color;
+      ring.colors = makeColors(ring.count, color);
+      svg.querySelectorAll('[data-ring="'+ridx+'"]').forEach((node)=>{
+        node.setAttribute("fill", color);
+        pop(node);
+      });
+      return;
+    }
+    ring.colors[i] = color;
+    el.setAttribute("fill", color);
+    pop(el);
+    if(state.mirror && ring.count > 1){
+      const j = (i + Math.floor(ring.count/2)) % ring.count;
+      if(j !== i){
+        ring.colors[j] = color;
+        const mirrorEl = svg.querySelector('[data-ring="'+ridx+'"][data-petal="'+j+'"]');
+        if(mirrorEl){ mirrorEl.setAttribute("fill", color); pop(mirrorEl); }
+      }
+    }
+  }
+
+  svg.addEventListener("click", (e)=>{
+    const t = e.target.closest(".petal");
+    if(!t) return;
+    paintTarget(t.getAttribute("data-ring"), +t.getAttribute("data-petal"), t);
+  });
+  svg.addEventListener("keydown", (e)=>{
+    if(e.key !== "Enter" && e.key !== " ") return;
+    const t = e.target.closest(".petal");
+    if(!t) return;
+    e.preventDefault();
+    paintTarget(t.getAttribute("data-ring"), +t.getAttribute("data-petal"), t);
+  });
+
+  /* ---------------- palette UI ---------------- */
+  const swatchesEl = document.getElementById("swatches");
+  const nowChip = document.getElementById("nowChip");
+  const customColor = document.getElementById("customColor");
+
+  function paintSwatches(){
+    swatchesEl.innerHTML = "";
+    PALETTE.forEach((c)=>{
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "swatch" + (c.toLowerCase() === state.selectedColor.toLowerCase() ? " active" : "");
+      b.style.background = c;
+      b.setAttribute("aria-label","Choose colour "+c);
+      b.addEventListener("click", ()=>{ selectColor(c); });
+      swatchesEl.appendChild(b);
+    });
+  }
+  function selectColor(c){
+    state.selectedColor = c;
+    nowChip.style.background = c;
+    customColor.value = c;
+    paintSwatches();
+  }
+  customColor.addEventListener("input", ()=>{ selectColor(customColor.value); });
+
+  /* ---------------- paint mode + mirror ---------------- */
+  const seg = document.getElementById("paintModeSeg");
+  seg.querySelectorAll("button").forEach((b)=>{
+    b.addEventListener("click", ()=>{
+      seg.querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active");
+      state.paintMode = b.getAttribute("data-mode");
+    });
+  });
+  document.getElementById("mirrorToggle").addEventListener("change", (e)=>{
+    state.mirror = e.target.checked;
+  });
+
+  /* ---------------- rings panel ---------------- */
+  const ringsListEl = document.getElementById("ringsList");
+  const addRingBtn = document.getElementById("addRingBtn");
+
+  function shapeOptions(selected){
+    return Object.keys(SHAPES).map((key)=>{
+      const sel = key === selected ? " selected" : "";
+      return '<option value="'+key+'"'+sel+'>'+SHAPES[key].label+'</option>';
+    }).join("");
+  }
+
+  function renderRingList(){
+    ringsListEl.innerHTML = "";
+    state.rings.forEach((ring, idx)=>{
+      const row = document.createElement("div");
+      row.className = "ring-row";
+      const posLabel = idx === 0 ? "inner" : (idx === state.rings.length-1 ? "outer" : "middle");
+      row.innerHTML =
+        '<div class="row-top">'+
+          '<span class="label">Ring '+(idx+1)+' · '+posLabel+'</span>'+
+          '<div style="display:flex; gap:6px;">'+
+            '<button type="button" class="icon-btn" data-fill="'+idx+'" aria-label="Fill this ring with the selected colour">'+
+              '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg>'+
+            '</button>'+
+            '<button type="button" class="icon-btn danger" data-remove="'+idx+'" aria-label="Remove this ring" '+(state.rings.length<=MIN_RINGS?'disabled':'')+'>'+
+              '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>'+
+            '</button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="row-mid">'+
+          '<select data-shape="'+idx+'">'+shapeOptions(ring.shape)+'</select>'+
+        '</div>'+
+        '<div class="row-mid" style="margin-top:8px;">'+
+          '<input type="range" min="6" max="34" step="1" value="'+ring.count+'" data-count="'+idx+'">'+
+          '<span class="count-num">'+ring.count+'</span>'+
+        '</div>';
+      row.addEventListener("mouseenter", ()=> highlightRing(idx, true));
+      row.addEventListener("mouseleave", ()=> highlightRing(idx, false));
+      row.addEventListener("focusin", ()=> highlightRing(idx, true));
+      row.addEventListener("focusout", ()=> highlightRing(idx, false));
+      ringsListEl.appendChild(row);
+    });
+
+    ringsListEl.querySelectorAll("[data-fill]").forEach((b)=>{
+      b.addEventListener("click", ()=>{
+        const idx = +b.getAttribute("data-fill");
+        const ring = state.rings[idx];
+        ring.baseColor = state.selectedColor;
+        ring.colors = makeColors(ring.count, state.selectedColor);
+        svg.querySelectorAll('[data-ring="'+idx+'"]').forEach((node)=>{ node.setAttribute("fill", state.selectedColor); pop(node); });
+      });
+    });
+    ringsListEl.querySelectorAll("[data-remove]").forEach((b)=>{
+      b.addEventListener("click", ()=>{
+        if(state.rings.length <= MIN_RINGS) return;
+        const idx = +b.getAttribute("data-remove");
+        state.rings.splice(idx,1);
+        render();
+      });
+    });
+    ringsListEl.querySelectorAll("[data-shape]").forEach((sel)=>{
+      sel.addEventListener("change", ()=>{
+        const idx = +sel.getAttribute("data-shape");
+        state.rings[idx].shape = sel.value;
+        render();
+      });
+    });
+    ringsListEl.querySelectorAll("[data-count]").forEach((range)=>{
+      const idx = +range.getAttribute("data-count");
+      const numEl = range.parentElement.querySelector(".count-num");
+      let debounceTimer = null;
+      const commit = ()=>{
+        clearTimeout(debounceTimer);
+        applyRingCount(idx, +range.value);
+      };
+      range.addEventListener("input", ()=>{
+        if(numEl) numEl.textContent = range.value;
+        clearTimeout(debounceTimer);
+        // Rebuilding the petals on every tick while dragging feels jerky,
+        // so we only show the live number immediately and settle the
+        // actual ring geometry a moment after the user pauses.
+        debounceTimer = setTimeout(commit, 220);
+      });
+      range.addEventListener("change", commit);
+    });
+  }
+
+  function applyRingCount(idx, newCount){
+    const ring = state.rings[idx];
+    if(!ring || ring.count === newCount) return;
+    const oldColors = ring.colors;
+    const arr = [];
+    for(let i=0;i<newCount;i++){ arr.push(oldColors[i % oldColors.length] || ring.baseColor); }
+    ring.colors = arr;
+    ring.count = newCount;
+    render();
+  }
+
+  function highlightRing(idx, on){
+    svg.querySelectorAll('[data-ring-index="'+idx+'"] .petal').forEach((el)=>{
+      el.classList.toggle("ring-hover", on);
+    });
+  }
+
+  addRingBtn.addEventListener("click", ()=>{
+    if(state.rings.length >= MAX_RINGS) return;
+    const color = PALETTE[Math.floor(Math.random()*PALETTE.length)];
+    state.rings.push({ shape:"round", count:16, baseColor:color, colors:makeColors(16,color) });
+    render();
+    if(state.rings.length >= MAX_RINGS) addRingBtn.setAttribute("disabled","");
+  });
+
+  /* ---------------- quick actions ---------------- */
+  function randomize(){
+    const shapeKeys = Object.keys(SHAPES);
+    state.core.color = PALETTE[Math.floor(Math.random()*PALETTE.length)];
+    state.rings.forEach((ring)=>{
+      ring.shape = shapeKeys[Math.floor(Math.random()*shapeKeys.length)];
+      ring.count = 8 + Math.floor(Math.random()*22);
+      ring.baseColor = PALETTE[Math.floor(Math.random()*PALETTE.length)];
+      ring.colors = new Array(ring.count).fill(0).map(()=>
+        Math.random() < 0.82 ? ring.baseColor : PALETTE[Math.floor(Math.random()*PALETTE.length)]
+      );
+    });
+    render();
+  }
+
+  function startOver(){
+    state.core = { color:"#7A1E2B" };
+    state.rings = [
+      { shape:"dot",     count:16, baseColor:"#C99A2E", colors:makeColors(16,"#C99A2E") },
+      { shape:"pointed", count:18, baseColor:"#D6491F", colors:makeColors(18,"#D6491F") },
+      { shape:"dot",     count:14, baseColor:"#FBF2DE", colors:makeColors(14,"#FBF2DE") },
+      { shape:"leaf",    count:20, baseColor:"#3F7D4A", colors:makeColors(20,"#3F7D4A") },
+      { shape:"round",   count:16, baseColor:"#F3A712", colors:makeColors(16,"#F3A712") },
+      { shape:"diamond", count:26, baseColor:"#D6491F", colors:makeColors(26,"#D6491F") }
+    ];
+    addRingBtn.removeAttribute("disabled");
+    render();
+  }
+
+  document.getElementById("randomizeBtn").addEventListener("click", randomize);
+  document.getElementById("clearBtn").addEventListener("click", startOver);
+
+  document.getElementById("downloadBtn").addEventListener("click", ()=>{
+    try{
+      const clone = svg.cloneNode(true);
+      clone.setAttribute("xmlns", NS);
+      const bg = document.createElementNS(NS,"rect");
+      bg.setAttribute("x","0"); bg.setAttribute("y","0");
+      bg.setAttribute("width","600"); bg.setAttribute("height","600");
+      bg.setAttribute("fill", "#FBF2DE");
+      clone.insertBefore(bg, clone.firstChild.nextSibling || clone.firstChild);
+      const svgStr = new XMLSerializer().serializeToString(clone);
+      const blob = new Blob([svgStr], {type:"image/svg+xml;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = ()=>{
+        const scale = 2;
+        const canvas = document.createElement("canvas");
+        canvas.width = 600*scale; canvas.height = 600*scale;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(scale,scale);
+        ctx.drawImage(img,0,0);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((pngBlob)=>{
+          if(!pngBlob) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(pngBlob);
+          a.download = "my-pookalam.png";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        });
+      };
+      img.onerror = ()=>{ alert("Sorry, the download didn't work. Please try again."); };
+      img.src = url;
+    }catch(err){
+      alert("Sorry, the download didn't work. Please try again.");
+    }
+  });
+
+  /* ---------------- save / gallery (persistent storage) ---------------- */
+  const saveNameInput = document.getElementById("saveNameInput");
+  const galleryStatus = document.getElementById("galleryStatus");
+  const galleryList = document.getElementById("galleryList");
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, (c)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  }
+
+  async function refreshGallery(){
+    if(!window.storage){
+      galleryStatus.textContent = "Saving isn't available here, but your design stays on screen and you can still download it.";
+      return;
+    }
+    galleryStatus.textContent = "Loading your saved pookalams…";
+    try{
+      const res = await window.storage.list("pk:", false);
+      const keys = (res && res.keys) || [];
+      if(keys.length === 0){
+        galleryList.innerHTML = "";
+        galleryStatus.textContent = "No saved designs yet — make something and save it!";
+        return;
+      }
+      const items = [];
+      for(const k of keys){
+        try{
+          const r = await window.storage.get(k, false);
+          if(r && r.value) items.push({ key:k, data:JSON.parse(r.value) });
+        }catch(e){ /* skip unreadable entry */ }
+      }
+      items.sort((a,b)=> (b.data.savedAt||0) - (a.data.savedAt||0));
+      galleryList.innerHTML = items.map((it)=>
+        '<li class="gallery-item">'+
+          '<span class="gallery-name">'+escapeHtml(it.data.name || "Untitled")+'</span>'+
+          '<div class="gallery-actions">'+
+            '<button type="button" data-load="'+it.key+'">Open</button>'+
+            '<button type="button" data-del="'+it.key+'" aria-label="Delete">✕</button>'+
+          '</div>'+
+        '</li>'
+      ).join("");
+      galleryStatus.textContent = items.length + " saved.";
+    }catch(err){
+      galleryStatus.textContent = "Couldn't load saved designs right now.";
+    }
+  }
+
+  galleryList.addEventListener("click", async (e)=>{
+    const loadKey = e.target.getAttribute && e.target.getAttribute("data-load");
+    const delKey = e.target.getAttribute && e.target.getAttribute("data-del");
+    if(loadKey){
+      try{
+        const r = await window.storage.get(loadKey, false);
+        if(!r) throw new Error("missing");
+        const data = JSON.parse(r.value);
+        if(data.core) state.core = data.core;
+        if(data.rings) state.rings = data.rings;
+        addRingBtn.toggleAttribute("disabled", state.rings.length >= MAX_RINGS);
+        render();
+        galleryStatus.textContent = "Opened “"+(data.name||"design")+"”.";
+      }catch(err){
+        galleryStatus.textContent = "Couldn't open that design.";
+      }
+    } else if(delKey){
+      try{
+        await window.storage.delete(delKey, false);
+        await refreshGallery();
+      }catch(err){
+        galleryStatus.textContent = "Couldn't delete that design.";
+      }
+    }
+  });
+
+  document.getElementById("saveBtn").addEventListener("click", async ()=>{
+    if(!window.storage){
+      galleryStatus.textContent = "Saving isn't available here, but you can still download your design.";
+      return;
+    }
+    const name = saveNameInput.value.trim() || ("Pookalam " + new Date().toLocaleDateString());
+    const id = "pk:" + Date.now();
+    const payload = JSON.stringify({ name, savedAt:Date.now(), core:state.core, rings:state.rings });
+    try{
+      const res = await window.storage.set(id, payload, false);
+      if(!res) throw new Error("no result");
+      saveNameInput.value = "";
+      await refreshGallery();
+      galleryStatus.textContent = "Saved “"+name+"”.";
+    }catch(err){
+      galleryStatus.textContent = "Couldn't save right now — your design is still here on screen.";
+    }
+  });
+
+  /* ---------------- ambient background petals ---------------- */
+  function spawnBgPetals(){
+    const holder = document.getElementById("bgPetals");
+    const colors = ["#F3A712","#D6491F","#C99A2E","#E85D75","#3F7D4A"];
+    const count = 9;
+    for(let i=0;i<count;i++){
+      const p = document.createElement("div");
+      p.className = "bg-petal";
+      const size = 10 + Math.random()*14;
+      p.style.width = size+"px";
+      p.style.height = size+"px";
+      p.style.left = (Math.random()*100)+"vw";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (16 + Math.random()*14)+"s";
+      p.style.animationDelay = (Math.random()*-20)+"s";
+      holder.appendChild(p);
+    }
+  }
+
+  /* ---------------- init ---------------- */
+  selectColor(state.selectedColor);
+  paintSwatches();
+  render();
+  spawnBgPetals();
+  refreshGallery();
+})();
+</script>
+</body>
+</html>
